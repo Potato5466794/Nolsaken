@@ -20,7 +20,7 @@ local ESPSettings = {
     tripMineEsp = false, twoTimeRespawnEsp = false, graffitiEsp = false, foldersEsp = false,
     generatorColor = Color3.fromRGB(200, 100, 200), itemColor = Color3.fromRGB(200, 200, 0),
     pizzaColor = Color3.fromRGB(200, 150, 0), pizzaDeliveryColor = Color3.fromRGB(200, 100, 100),
-    zombieColor = Color3.fromRGB(200, 100, 100), taphTripwireColor = Color3.fromRGB(100, 0, 100),
+    zombieColor = Color3.fromRGB(0, 255, 0), taphTripwireColor = Color3.fromRGB(100, 0, 100),
     tripMineColor = Color3.fromRGB(255, 0, 255), twoTimeRespawnColor = Color3.fromRGB(0, 150, 200),
     graffitiColor = Color3.fromRGB(255, 255, 255), foldersColor = Color3.fromRGB(255, 204, 51)
 }
@@ -37,6 +37,7 @@ local ObjectESPData = {}
 local TracerData = {}
 local Highlights = {}
 local Nametags = {}
+local ShadowParts = {}
 
 local AdvancedSettings = {Enabled = false, OutlineOnly = true, ShowNametag = false, Color = Color3.fromRGB(0, 255, 255)}
 local AdvancedNames = {"BuildermanDispenser","BuildermanSentry","HumanoidRootProjectile","Swords","shockwave","Voidstar","Shadow","GroundBulbModel","VineModel","MisterBeast"}
@@ -196,6 +197,13 @@ local function HandleAdvanced(obj)
     if table.find(AdvancedNames, obj.Name) or (obj.Name == "Shadow" and obj.Parent and obj.Parent.Name == "Shadows") then
         AddHighlightAdvanced(obj, AdvancedSettings)
     end
+    if obj:IsA("BasePart") and obj.Name == "Shadow" and obj.Parent and obj.Parent.Name == "Shadows" then
+        ShadowParts[obj] = true
+        if AdvancedSettings.Enabled then
+            obj.Color = Color3.new(0, 1, 1)
+            obj.Transparency = 0.5
+        end
+    end
 end
 
 for _, v in ipairs(MapFolder:GetDescendants()) do HandleAdvanced(v) end
@@ -212,6 +220,14 @@ local function UpdateAdvancedHighlights()
             else CreateNametag(obj, nameText, AdvancedSettings.Color) end
         else if Nametags[obj] then pcall(function() Nametags[obj].Parent:Destroy() end); Nametags[obj] = nil end
         end
+    end
+    for obj in pairs(ShadowParts) do
+        if obj and obj.Parent then
+            if AdvancedSettings.Enabled then
+                obj.Color = Color3.new(0, 1, 1)
+                obj.Transparency = 0.5
+            end
+        else ShadowParts[obj] = nil end
     end
 end
 
