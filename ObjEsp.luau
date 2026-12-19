@@ -13,17 +13,30 @@ local Camera = Services.Workspace.CurrentCamera
 local MapFolder = Services.Workspace:WaitForChild("Map"):WaitForChild("Ingame")
 
 local ESPSettings = {
-    generatorESP = false, itemESP = false, buildermanEsp = false,
-    pizzaEsp = false, pizzaDeliveryEsp = false, zombieEsp = false, taphTripwireEsp = false,
-    tripMineEsp = false, twoTimeRespawnEsp = false, graffitiEsp = false, foldersEsp = false,
+    generatorESP = false,
+    itemESP = false,
+    buildermanEsp = false,
+    pizzaEsp = false,
+    pizzaDeliveryEsp = false,
+    zombieEsp = false,
+    taphTripwireEsp = false,
+    tripMineEsp = false,
+    twoTimeRespawnEsp = false,
+    graffitiEsp = false,
+    foldersEsp = false,
     gearEsp = false,
 
-    generatorColor = Color3.fromRGB(200, 100, 200), itemColor = Color3.fromRGB(200, 200, 0),
+    generatorColor = Color3.fromRGB(200, 100, 200),
+    itemColor = Color3.fromRGB(200, 200, 0),
     buildermanColor = Color3.fromRGB(139, 69, 19),
-    pizzaColor = Color3.fromRGB(200, 150, 0), pizzaDeliveryColor = Color3.fromRGB(200, 100, 100),
-    zombieColor = Color3.fromRGB(0, 255, 0), taphTripwireColor = Color3.fromRGB(100, 0, 100),
-    tripMineColor = Color3.fromRGB(255, 0, 255), twoTimeRespawnColor = Color3.fromRGB(0, 150, 200),
-    graffitiColor = Color3.fromRGB(255, 255, 255), foldersColor = Color3.fromRGB(255, 204, 51),
+    pizzaColor = Color3.fromRGB(200, 150, 0),
+    pizzaDeliveryColor = Color3.fromRGB(200, 100, 100),
+    zombieColor = Color3.fromRGB(0, 255, 0),
+    taphTripwireColor = Color3.fromRGB(100, 0, 100),
+    tripMineColor = Color3.fromRGB(255, 0, 255),
+    twoTimeRespawnColor = Color3.fromRGB(0, 150, 200),
+    graffitiColor = Color3.fromRGB(255, 255, 255),
+    foldersColor = Color3.fromRGB(255, 204, 51),
     gearColor = Color3.fromRGB(255, 170, 0)
 }
 
@@ -47,11 +60,31 @@ local GeneratorTypes = {
 }
 
 local DummyNames = {
-    "PizzaDeliveryRig", "Mafiaso1", "Mafiaso2", "Builderman", "Elliot",
-    "ShedletskyCORRUPT", "ChancecORRUPT", "ChanceCORRUPT", "Mafia1", "Mafia2",
-    "Mafia3", "Mafia4", "Mafia5", "Mafia6", "Mafia7", "Mafia8", "Mafia9",
-    "GreenGuy", "RedGuy", "BlueGuy", "PurpleGuy", "PinkGuy", "YellowGuy",
-    "OrangeGuy", "GreyGuy"
+    "PizzaDeliveryRig",
+    "Mafiaso1",
+    "Mafiaso2",
+    "Builderman",
+    "Elliot",
+    "ShedletskyCORRUPT",
+    "ChancecORRUPT",
+    "ChanceCORRUPT",
+    "Mafia1",
+    "Mafia2",
+    "Mafia3",
+    "Mafia4",
+    "Mafia5",
+    "Mafia6",
+    "Mafia7",
+    "Mafia8",
+    "Mafia9",
+    "GreenGuy",
+    "RedGuy",
+    "BlueGuy",
+    "PurpleGuy",
+    "PinkGuy",
+    "YellowGuy",
+    "OrangeGuy",
+    "GreyGuy"
 }
 
 local ObjectESPData = {}
@@ -68,8 +101,14 @@ local AdvancedSettings = {
 }
 
 local AdvancedNames = {
-    "HumanoidRootProjectile", "Swords", "shockwave", "Voidstar",
-    "Shadow", "GroundBulbModel", "VineModel", "MisterBeast"
+    "HumanoidRootProjectile",
+    "Swords",
+    "shockwave",
+    "Voidstar",
+    "Shadow",
+    "GroundBulbModel",
+    "VineModel",
+    "MisterBeast"
 }
 
 local AdvancedEntityColors = {
@@ -86,7 +125,7 @@ local AzureSettings = {
     Enabled = false,
     BulbColor = Color3.fromRGB(0, 0, 255),
     VineColor = Color3.fromRGB(0, 255, 0),
-    Transparency = 0.7,
+    Transparency = 0.9,
     MaxDist = 300
 }
 
@@ -110,8 +149,12 @@ AzureFolder.Name = "EspLib_AzureRanges"
 AzureFolder.Parent = Services.Workspace
 
 local AlertData = {
-    NST = {connection = nil},
-    NEK = {connection = nil}
+    NST = {
+        connection = nil
+    },
+    NEK = {
+        connection = nil
+    }
 }
 
 local function GetAdvancedEntityColor(obj)
@@ -120,7 +163,11 @@ end
 
 local function IsRagdoll(model)
     local ragdolls = Services.Workspace:FindFirstChild("Ragdolls")
-    if not ragdolls then return false end
+
+    if not ragdolls then
+        return false
+    end
+
     return model:IsDescendantOf(ragdolls) or model.Parent == ragdolls
 end
 
@@ -131,36 +178,54 @@ local function IsGeneratorRoot(model)
 end
 
 local function GetGeneratorPart(model)
-    if not model then return nil end
+    if not model then
+        return nil
+    end
 
     local main = model:FindFirstChild("Main")
-    if main and main:IsA("BasePart") then return main end
+
+    if main and main:IsA("BasePart") then
+        return main
+    end
 
     local instances = model:FindFirstChild("Instances")
+
     if instances then
         local generator = instances:FindFirstChild("Generator")
+
         if generator then
             local cube = generator:FindFirstChild("Cube.003")
-            if cube and cube:IsA("BasePart") then return cube end
+
+            if cube and cube:IsA("BasePart") then
+                return cube
+            end
 
             for _, v in ipairs(generator:GetDescendants()) do
-                if v:IsA("BasePart") then return v end
+                if v:IsA("BasePart") then
+                    return v
+                end
             end
         end
 
         for _, v in ipairs(instances:GetDescendants()) do
-            if v:IsA("BasePart") and tostring(v.Name):lower():find("cube") then
+            if v:IsA("BasePart")
+                and tostring(v.Name):lower():find("cube")
+            then
                 return v
             end
         end
     end
 
     for _, v in ipairs(model:GetDescendants()) do
-        if v:IsA("BasePart") and v.Name:lower():find("cube") then return v end
+        if v:IsA("BasePart") and v.Name:lower():find("cube") then
+            return v
+        end
     end
 
     for _, v in ipairs(model:GetDescendants()) do
-        if v:IsA("BasePart") then return v end
+        if v:IsA("BasePart") then
+            return v
+        end
     end
 
     return nil
@@ -171,6 +236,7 @@ local function GetGeneratorBar(model)
     local generator = instances and instances:FindFirstChild("Generator")
     local progress = generator and generator:FindFirstChild("Progress")
     local barUI = progress and progress:FindFirstChild("BarUI")
+
     return barUI and barUI:FindFirstChild("Bar")
 end
 
@@ -191,11 +257,16 @@ local function GetGeneratorProgress(model)
 end
 
 local function WatchGeneratorPrompt(model)
-    if GeneratorPromptData[model] then return end
+    if GeneratorPromptData[model] then
+        return
+    end
 
     local main = model:FindFirstChild("Main")
     local prompt = main and main:FindFirstChildOfClass("ProximityPrompt")
-    if not prompt then return end
+
+    if not prompt then
+        return
+    end
 
     local state = {
         lastTrue = prompt.Enabled and tick() or 0,
@@ -216,7 +287,10 @@ end
 
 local function RemoveGeneratorPrompt(model)
     local state = GeneratorPromptData[model]
-    if not state then return end
+
+    if not state then
+        return
+    end
 
     if state.connection then
         state.connection:Disconnect()
@@ -227,17 +301,28 @@ end
 
 local function IsGeneratorDone(model)
     local state = GeneratorPromptData[model]
-    if state and state.done then return true end
-    if model:GetAttribute("CompletedGenPuzzle") == true then return true end
+
+    if state and state.done then
+        return true
+    end
+
+    if model:GetAttribute("CompletedGenPuzzle") == true then
+        return true
+    end
 
     local progress = GetGeneratorProgress(model)
-    if progress and progress >= 99 then return true end
+
+    if progress and progress >= 99 then
+        return true
+    end
 
     return false
 end
 
 local function UpdateGeneratorVisual(data)
-    if not data or not data.model or not data.model.Parent then return end
+    if not data or not data.model or not data.model.Parent then
+        return
+    end
 
     local info = GeneratorTypes[data.model:GetAttribute("Puzzle")] or {
         label = "发电机",
@@ -251,9 +336,14 @@ local function UpdateGeneratorVisual(data)
 
     if data.progressLabel then
         local progress = GetGeneratorProgress(data.model)
+
         data.progressLabel.Text = progress
-            and string.format("Progress: %d%%", math.floor(progress + 0.5))
+            and string.format(
+                "Progress: %d%%",
+                math.floor(progress + 0.5)
+            )
             or "Progress: --"
+
         data.progressLabel.TextColor3 = info.color
     end
 
@@ -268,6 +358,7 @@ local function CreateNametag(adornee, text, color)
         pcall(function()
             Nametags[adornee].Parent:Destroy()
         end)
+
         Nametags[adornee] = nil
     end
 
@@ -294,28 +385,59 @@ local function CreateNametag(adornee, text, color)
 end
 
 local function CreateESP(
-    model, color, isGenerator, isItem, isPizza, isPizzaDelivery,
-    isZombie, isTaph, isTripMine, isRespawn, isGraffiti, isFolders,
-    isBuilderman, isGear
+    model,
+    color,
+    isGenerator,
+    isItem,
+    isPizza,
+    isPizzaDelivery,
+    isZombie,
+    isTaph,
+    isTripMine,
+    isRespawn,
+    isGraffiti,
+    isFolders,
+    isBuilderman,
+    isGear
 )
-    if not model then return end
-    if model:FindFirstChild("TAOWARE_Highlight") then return end
-    if isGenerator and IsGeneratorDone(model) then return end
-    if IsRagdoll(model) then return end
+    if not model then
+        return
+    end
+
+    if model:FindFirstChild("TAOWARE_Highlight") then
+        return
+    end
+
+    if isGenerator and IsGeneratorDone(model) then
+        return
+    end
+
+    if IsRagdoll(model) then
+        return
+    end
 
     local targetPart
     local generatorInfo
 
     if isGenerator then
         targetPart = GetGeneratorPart(model)
+
         generatorInfo = GeneratorTypes[model:GetAttribute("Puzzle")] or {
             label = "发电机",
             color = Color3.fromRGB(200, 200, 200)
         }
+
         color = generatorInfo.color
     elseif isItem then
         targetPart = model:FindFirstChild("ItemRoot")
-    elseif isPizza or isPizzaDelivery or isZombie or isGraffiti or isFolders or isBuilderman or isGear then
+    elseif isPizza
+        or isPizzaDelivery
+        or isZombie
+        or isGraffiti
+        or isFolders
+        or isBuilderman
+        or isGear
+    then
         targetPart = model:IsA("BasePart") and model
             or model:FindFirstChildWhichIsA("BasePart", true)
     elseif isTaph or isTripMine or isRespawn then
@@ -326,7 +448,9 @@ local function CreateESP(
         ) or model
     end
 
-    if not targetPart then return end
+    if not targetPart then
+        return
+    end
 
     local highlight = Instance.new("Highlight")
     highlight.Name = "TAOWARE_Highlight"
@@ -341,9 +465,11 @@ local function CreateESP(
     local billboard = Instance.new("BillboardGui")
     billboard.Name = "TAOWARE_Billboard"
     billboard.Adornee = targetPart
-    billboard.Size = isGenerator and UDim2.new(0, 140, 0, 40)
+    billboard.Size = isGenerator
+        and UDim2.new(0, 140, 0, 40)
         or UDim2.new(0, 100, 0, 30)
-    billboard.StudsOffset = isGenerator and Vector3.new(0, 5, 0)
+    billboard.StudsOffset = isGenerator
+        and Vector3.new(0, 5, 0)
         or Vector3.new(0, 4, 0)
     billboard.AlwaysOnTop = true
     billboard.Parent = model
@@ -433,7 +559,9 @@ local function CreateESP(
 end
 
 local function RemoveESP(model)
-    if not model then return end
+    if not model then
+        return
+    end
 
     for i = #ObjectESPData, 1, -1 do
         if ObjectESPData[i].model == model then
@@ -445,8 +573,13 @@ local function RemoveESP(model)
         local highlight = model:FindFirstChild("TAOWARE_Highlight")
         local billboard = model:FindFirstChild("TAOWARE_Billboard")
 
-        if highlight then highlight:Destroy() end
-        if billboard then billboard:Destroy() end
+        if highlight then
+            highlight:Destroy()
+        end
+
+        if billboard then
+            billboard:Destroy()
+        end
     end)
 end
 
@@ -455,11 +588,13 @@ local function AddHighlightAdvanced(obj, config)
         pcall(function()
             Highlights[obj]:Destroy()
         end)
+
         Highlights[obj] = nil
     end
 
     local entityColor = GetAdvancedEntityColor(obj)
     local highlight = Instance.new("Highlight")
+
     highlight.Adornee = obj
     highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
     highlight.Enabled = config.Enabled
@@ -468,8 +603,12 @@ local function AddHighlightAdvanced(obj, config)
     highlight.OutlineTransparency = 0
 
     local alwaysFill = table.find({
-        "PizzaDeliveryRig", "HumanoidRootProjectile", "Swords",
-        "shockwave", "Voidstar", "Shadow"
+        "PizzaDeliveryRig",
+        "HumanoidRootProjectile",
+        "Swords",
+        "shockwave",
+        "Voidstar",
+        "Shadow"
     }, obj.Name)
 
     highlight.FillTransparency = config.OutlineOnly and 1
@@ -484,6 +623,7 @@ local function AddHighlightAdvanced(obj, config)
                 pcall(function()
                     Highlights[obj]:Destroy()
                 end)
+
                 Highlights[obj] = nil
             end
 
@@ -491,6 +631,7 @@ local function AddHighlightAdvanced(obj, config)
                 pcall(function()
                     Nametags[obj].Parent:Destroy()
                 end)
+
                 Nametags[obj] = nil
             end
 
@@ -501,7 +642,11 @@ end
 
 local function HandleAdvanced(obj)
     if table.find(AdvancedNames, obj.Name)
-        or (obj.Name == "Shadow" and obj.Parent and obj.Parent.Name == "Shadows")
+        or (
+            obj.Name == "Shadow"
+            and obj.Parent
+            and obj.Parent.Name == "Shadows"
+        )
     then
         AddHighlightAdvanced(obj, AdvancedSettings)
     end
@@ -539,7 +684,9 @@ local function UpdateAdvancedHighlights()
         highlight.OutlineColor = entityColor
         highlight.FillColor = entityColor
         highlight.OutlineTransparency = 0
-        highlight.FillTransparency = AdvancedSettings.OutlineOnly and 1 or 0.65
+        highlight.FillTransparency = AdvancedSettings.OutlineOnly
+            and 1
+            or 0.65
 
         if AdvancedSettings.ShowNametag then
             local nameText = obj.Name
@@ -554,6 +701,7 @@ local function UpdateAdvancedHighlights()
             pcall(function()
                 Nametags[obj].Parent:Destroy()
             end)
+
             Nametags[obj] = nil
         end
     end
@@ -572,33 +720,59 @@ end
 
 local function GetDynamicBase(name)
     local separator = string.find(name, "'s ", 1, true)
+
     if separator and separator > 1 then
         return string.sub(name, separator + 3)
     end
+
     return nil
 end
 
 local function GetAzurePlantKind(obj, ingame)
-    if obj.Parent ~= ingame then return nil end
+    if obj.Parent ~= ingame then
+        return nil
+    end
 
     local base = GetDynamicBase(obj.Name)
-    if not base then return nil end
+
+    if not base then
+        return nil
+    end
 
     return AzurePlantAliases[base]
 end
 
 local function GetAzurePart(obj)
-    if obj:IsA("BasePart") then return obj end
-    if obj:IsA("Model") and obj.PrimaryPart then return obj.PrimaryPart end
+    if obj:IsA("BasePart") then
+        return obj
+    end
+
+    if obj:IsA("Model") and obj.PrimaryPart then
+        return obj.PrimaryPart
+    end
+
     return obj:FindFirstChildWhichIsA("BasePart", true)
+end
+
+local function GetAzureColor(kind)
+    return kind == "GroundBulb"
+        and AzureSettings.BulbColor
+        or AzureSettings.VineColor
 end
 
 local function RemoveAzureSphere(obj)
     local record = AzureSpheres[obj]
-    if not record then return end
+
+    if not record then
+        return
+    end
 
     if record.sphere then
         record.sphere:Destroy()
+    end
+
+    if record.aura then
+        record.aura:Destroy()
     end
 
     AzureSpheres[obj] = nil
@@ -613,53 +787,93 @@ end
 local function CreateAzureSphere(obj, kind, part)
     local record = AzureSpheres[obj]
 
-    if record and record.sphere and record.sphere.Parent then
+    if record
+        and record.sphere
+        and record.sphere.Parent
+        and record.aura
+        and record.aura.Parent
+    then
         record.kind = kind
         record.part = part
         record.sphere.Adornee = part
+        record.aura.Adornee = part
         return record
     end
+
+    if record then
+        RemoveAzureSphere(obj)
+    end
+
+    local radius = AzureRadii[kind]
+    local color = GetAzureColor(kind)
 
     local sphere = Instance.new("SphereHandleAdornment")
     sphere.Name = "AzureRangeSphere"
     sphere.Adornee = part
     sphere.AlwaysOnTop = true
     sphere.ZIndex = 10
-    sphere.Radius = AzureRadii[kind]
-    sphere.Color3 = kind == "GroundBulb"
-        and AzureSettings.BulbColor
-        or AzureSettings.VineColor
-    sphere.Transparency = AzureSettings.Transparency
+    sphere.Radius = radius
+    sphere.Color3 = color
+    sphere.Transparency = 0.9
     sphere.Parent = AzureFolder
+
+    local aura = Instance.new("CylinderHandleAdornment")
+    aura.Name = "AzureRangeAura"
+    aura.Adornee = part
+    aura.Height = 0.1
+    aura.Radius = radius
+    aura.InnerRadius = radius - 0.1
+    aura.AlwaysOnTop = true
+    aura.Transparency = 0
+    aura.ZIndex = 10
+    aura.CFrame = CFrame.Angles(math.rad(90), 0, 0)
+    aura.Color3 = color
+    aura.Parent = AzureFolder
 
     record = {
         kind = kind,
         part = part,
-        sphere = sphere
+        sphere = sphere,
+        aura = aura
     }
 
     AzureSpheres[obj] = record
+
     return record
 end
 
 local function UpdateAzureSphere(record, kind, part, visible)
     local sphere = record.sphere
-    if not sphere or not sphere.Parent then return end
+    local aura = record.aura
+
+    if not sphere or not sphere.Parent or not aura or not aura.Parent then
+        return
+    end
+
+    local radius = AzureRadii[kind]
+    local color = GetAzureColor(kind)
 
     record.kind = kind
     record.part = part
 
     sphere.Adornee = part
-    sphere.Radius = AzureRadii[kind]
-    sphere.Color3 = kind == "GroundBulb"
-        and AzureSettings.BulbColor
-        or AzureSettings.VineColor
+    sphere.Radius = radius
+    sphere.Color3 = color
     sphere.Transparency = math.clamp(
-        tonumber(AzureSettings.Transparency) or 0.7,
+        tonumber(AzureSettings.Transparency) or 0.9,
         0,
         1
     )
     sphere.Visible = visible
+
+    aura.Adornee = part
+    aura.Height = 0.1
+    aura.Radius = radius
+    aura.InnerRadius = radius - 0.1
+    aura.CFrame = CFrame.Angles(math.rad(90), 0, 0)
+    aura.Color3 = color
+    aura.Transparency = 0
+    aura.Visible = visible
 end
 
 local function UpdateAzurePlants()
@@ -677,7 +891,9 @@ local function UpdateAzurePlants()
     end
 
     local character = LocalPlayer.Character
-    local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+    local rootPart = character
+        and character:FindFirstChild("HumanoidRootPart")
+
     local seen = {}
 
     for _, obj in ipairs(ingame:GetChildren()) do
@@ -693,7 +909,10 @@ local function UpdateAzurePlants()
                 local visible = true
 
                 if rootPart then
-                    local distance = (rootPart.Position - part.Position).Magnitude
+                    local distance = (
+                        rootPart.Position - part.Position
+                    ).Magnitude
+
                     visible = distance <= AzureSettings.MaxDist
                 end
 
@@ -724,9 +943,19 @@ local function UpdateGenerators(mapFolder)
                 and not descendant:FindFirstChild("TAOWARE_Highlight")
             then
                 CreateESP(
-                    descendant, ESPSettings.generatorColor,
-                    true, false, false, false, false, false,
-                    false, false, false, false, false
+                    descendant,
+                    ESPSettings.generatorColor,
+                    true,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false
                 )
             elseif not ESPSettings.generatorESP or done then
                 RemoveESP(descendant)
@@ -771,6 +1000,7 @@ local function UpdateESP()
     end
 
     local ingame = mapFolder.Ingame
+
     UpdateGenerators(mapFolder)
 
     local ingameMap = ingame:FindFirstChild("Map")
@@ -787,9 +1017,19 @@ local function UpdateESP()
                     and not itemModel:FindFirstChild("TAOWARE_Highlight")
                 then
                     CreateESP(
-                        itemModel, ESPSettings.itemColor,
-                        false, true, false, false, false, false,
-                        false, false, false, false, false
+                        itemModel,
+                        ESPSettings.itemColor,
+                        false,
+                        true,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false
                     )
                 elseif not ESPSettings.itemESP then
                     RemoveESP(itemModel)
@@ -806,9 +1046,20 @@ local function UpdateESP()
                         and not gear:FindFirstChild("TAOWARE_Highlight")
                     then
                         CreateESP(
-                            gear, ESPSettings.gearColor,
-                            false, false, false, false, false, false,
-                            false, false, false, false, false, true
+                            gear,
+                            ESPSettings.gearColor,
+                            false,
+                            false,
+                            false,
+                            false,
+                            false,
+                            false,
+                            false,
+                            false,
+                            false,
+                            false,
+                            false,
+                            true
                         )
                     elseif not ESPSettings.gearEsp then
                         RemoveESP(gear)
@@ -827,9 +1078,19 @@ local function UpdateESP()
                 and not obj:FindFirstChild("TAOWARE_Highlight")
             then
                 CreateESP(
-                    obj, ESPSettings.buildermanColor,
-                    false, false, false, false, false, false,
-                    false, false, false, false, true
+                    obj,
+                    ESPSettings.buildermanColor,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    true
                 )
             elseif not ESPSettings.buildermanEsp then
                 RemoveESP(obj)
@@ -843,9 +1104,19 @@ local function UpdateESP()
                 and not pizza:FindFirstChild("TAOWARE_Highlight")
             then
                 CreateESP(
-                    pizza, ESPSettings.pizzaColor,
-                    false, false, true, false, false, false,
-                    false, false, false, false, false
+                    pizza,
+                    ESPSettings.pizzaColor,
+                    false,
+                    false,
+                    true,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false
                 )
             elseif not ESPSettings.pizzaEsp then
                 RemoveESP(pizza)
@@ -854,15 +1125,27 @@ local function UpdateESP()
     end
 
     for _, delivery in ipairs(ingame:GetChildren()) do
-        if delivery:IsA("Model") and table.find(DummyNames, delivery.Name) then
+        if delivery:IsA("Model")
+            and table.find(DummyNames, delivery.Name)
+        then
             if ESPSettings.pizzaDeliveryEsp
                 and not delivery:FindFirstChild("TAOWARE_Highlight")
                 and delivery:FindFirstChild("HumanoidRootPart")
             then
                 CreateESP(
-                    delivery, ESPSettings.pizzaDeliveryColor,
-                    false, false, false, true, false, false,
-                    false, false, false, false, false
+                    delivery,
+                    ESPSettings.pizzaDeliveryColor,
+                    false,
+                    false,
+                    false,
+                    true,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false
                 )
             elseif not ESPSettings.pizzaDeliveryEsp then
                 RemoveESP(delivery)
@@ -871,15 +1154,27 @@ local function UpdateESP()
     end
 
     for _, zombie in ipairs(ingame:GetChildren()) do
-        if zombie.Name == "1x1x1x1Zombie" and zombie:IsA("Model") then
+        if zombie.Name == "1x1x1x1Zombie"
+            and zombie:IsA("Model")
+        then
             if ESPSettings.zombieEsp
                 and not zombie:FindFirstChild("TAOWARE_Highlight")
                 and zombie:FindFirstChild("HumanoidRootPart")
             then
                 CreateESP(
-                    zombie, ESPSettings.zombieColor,
-                    false, false, false, false, true, false,
-                    false, false, false, false, false
+                    zombie,
+                    ESPSettings.zombieColor,
+                    false,
+                    false,
+                    false,
+                    false,
+                    true,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false
                 )
             elseif not ESPSettings.zombieEsp then
                 RemoveESP(zombie)
@@ -893,9 +1188,19 @@ local function UpdateESP()
                 and not obj:FindFirstChild("TAOWARE_Highlight")
             then
                 CreateESP(
-                    obj, ESPSettings.taphTripwireColor,
-                    false, false, false, false, false, true,
-                    false, false, false, false, false
+                    obj,
+                    ESPSettings.taphTripwireColor,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    true,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false
                 )
             elseif not ESPSettings.taphTripwireEsp then
                 RemoveESP(obj)
@@ -907,9 +1212,19 @@ local function UpdateESP()
                 and not obj:FindFirstChild("TAOWARE_Highlight")
             then
                 CreateESP(
-                    obj, ESPSettings.tripMineColor,
-                    false, false, false, false, false, false,
-                    true, false, false, false, false
+                    obj,
+                    ESPSettings.tripMineColor,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    true,
+                    false,
+                    false,
+                    false,
+                    false
                 )
             elseif not ESPSettings.tripMineEsp then
                 RemoveESP(obj)
@@ -921,9 +1236,19 @@ local function UpdateESP()
                 and not obj:FindFirstChild("TAOWARE_Highlight")
             then
                 CreateESP(
-                    obj, ESPSettings.graffitiColor,
-                    false, false, false, false, false, false,
-                    false, false, true, false, false
+                    obj,
+                    ESPSettings.graffitiColor,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    true,
+                    false,
+                    false,
+                    false
                 )
             elseif not ESPSettings.graffitiEsp then
                 RemoveESP(obj)
@@ -932,20 +1257,35 @@ local function UpdateESP()
     end
 
     for _, obj in ipairs(ingame:GetDescendants()) do
-        if obj and obj.Name and tostring(obj.Name):lower():find("respawnlocation") then
+        if obj
+            and obj.Name
+            and tostring(obj.Name):lower():find("respawnlocation")
+        then
             local target = obj:IsA("Model") and obj
                 or obj:IsA("BasePart") and obj
                 or (obj:FindFirstAncestorOfClass("Model") or obj)
 
-            if not target or IsRagdoll(target) then continue end
+            if not target or IsRagdoll(target) then
+                continue
+            end
 
             if ESPSettings.twoTimeRespawnEsp
                 and not target:FindFirstChild("TAOWARE_Highlight")
             then
                 CreateESP(
-                    target, ESPSettings.twoTimeRespawnColor,
-                    false, false, false, false, false, false,
-                    false, true, false, false, false
+                    target,
+                    ESPSettings.twoTimeRespawnColor,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    true,
+                    false,
+                    false,
+                    false
                 )
             elseif not ESPSettings.twoTimeRespawnEsp then
                 RemoveESP(target)
@@ -959,9 +1299,19 @@ local function UpdateESP()
                 and not folder:FindFirstChild("TAOWARE_Highlight")
             then
                 CreateESP(
-                    folder, ESPSettings.foldersColor,
-                    false, false, false, false, false, false,
-                    false, false, false, true, false
+                    folder,
+                    ESPSettings.foldersColor,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    true,
+                    false
                 )
             elseif not ESPSettings.foldersEsp then
                 RemoveESP(folder)
@@ -1008,7 +1358,10 @@ function EspLib.SetNSTAlert(state, Library)
 
     if state then
         AlertData.NST.connection = Services.Workspace.Map.Ingame.DescendantAdded:Connect(function(v)
-            if v.Name == "SubspaceTripmine" and Library and Library.Notify then
+            if v.Name == "SubspaceTripmine"
+                and Library
+                and Library.Notify
+            then
                 Library:Notify("Tripmine spawned!")
             end
         end)
@@ -1023,11 +1376,17 @@ function EspLib.SetNEKAlert(state, Library)
 
     if state then
         AlertData.NEK.connection = Services.Workspace.DescendantAdded:Connect(function(v)
-            if v:IsA("Model") and table.find(DummyNames, v.Name) then
+            if v:IsA("Model")
+                and table.find(DummyNames, v.Name)
+            then
                 if Library and Library.Notify then
-                    Library:Notify("Entity '" .. v.Name .. "' spawned!")
+                    Library:Notify(
+                        "Entity '" .. v.Name .. "' spawned!"
+                    )
                 end
-            elseif v:IsA("Model") and v.Name == "1x1x1x1Zombie" then
+            elseif v:IsA("Model")
+                and v.Name == "1x1x1x1Zombie"
+            then
                 if Library and Library.Notify then
                     Library:Notify("Zombie spawned!")
                 end
@@ -1058,7 +1417,10 @@ function EspLib.Cleanup()
     end
 
     for obj, highlight in pairs(Highlights) do
-        if highlight then highlight:Destroy() end
+        if highlight then
+            highlight:Destroy()
+        end
+
         Highlights[obj] = nil
     end
 
@@ -1066,6 +1428,7 @@ function EspLib.Cleanup()
         if textLabel and textLabel.Parent then
             textLabel.Parent:Destroy()
         end
+
         Nametags[adornee] = nil
     end
 
