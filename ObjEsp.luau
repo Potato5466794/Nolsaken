@@ -42,20 +42,16 @@ local ESPSettings = {
 
 local GeneratorTypes = {
     FlowServerMinigame = {
-        label = "发电机(连线)",
-        color = Color3.fromRGB(80, 220, 255)
+        label = "发电机(连线)"
     },
     ConnectServerMinigame = {
-        label = "发电机(接线)",
-        color = Color3.fromRGB(255, 120, 220)
+        label = "发电机(接线)"
     },
     LockServerMinigame = {
-        label = "发电机(解锁)",
-        color = Color3.fromRGB(255, 220, 80)
+        label = "发电机(解锁)"
     },
     GearServerMinigame = {
-        label = "发电机(齿轮)",
-        color = Color3.fromRGB(255, 150, 60)
+        label = "发电机(齿轮)"
     }
 }
 
@@ -325,13 +321,14 @@ local function UpdateGeneratorVisual(data)
     end
 
     local info = GeneratorTypes[data.model:GetAttribute("Puzzle")] or {
-        label = "发电机",
-        color = Color3.fromRGB(200, 200, 200)
+        label = "发电机"
     }
+
+    local color = ESPSettings.generatorColor
 
     if data.nameLabel then
         data.nameLabel.Text = info.label
-        data.nameLabel.TextColor3 = info.color
+        data.nameLabel.TextColor3 = color
     end
 
     if data.progressLabel then
@@ -344,12 +341,12 @@ local function UpdateGeneratorVisual(data)
             )
             or "Progress: --"
 
-        data.progressLabel.TextColor3 = info.color
+        data.progressLabel.TextColor3 = color
     end
 
     if data.highlight then
-        data.highlight.FillColor = info.color
-        data.highlight.OutlineColor = info.color
+        data.highlight.FillColor = color
+        data.highlight.OutlineColor = color
     end
 end
 
@@ -423,11 +420,10 @@ local function CreateESP(
         targetPart = GetGeneratorPart(model)
 
         generatorInfo = GeneratorTypes[model:GetAttribute("Puzzle")] or {
-            label = "发电机",
-            color = Color3.fromRGB(200, 200, 200)
+            label = "发电机"
         }
 
-        color = generatorInfo.color
+        color = ESPSettings.generatorColor
     elseif isItem then
         targetPart = model:FindFirstChild("ItemRoot")
     elseif isPizza
@@ -457,20 +453,16 @@ local function CreateESP(
     highlight.Adornee = model
     highlight.FillColor = color
     highlight.OutlineColor = color
-    highlight.FillTransparency = isGenerator and 0.65 or 0.7
-    highlight.OutlineTransparency = isGenerator and 0.1 or 0.3
+    highlight.FillTransparency = 0.7
+    highlight.OutlineTransparency = 0.3
     highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
     highlight.Parent = model
 
     local billboard = Instance.new("BillboardGui")
     billboard.Name = "TAOWARE_Billboard"
     billboard.Adornee = targetPart
-    billboard.Size = isGenerator
-        and UDim2.new(0, 140, 0, 40)
-        or UDim2.new(0, 100, 0, 30)
-    billboard.StudsOffset = isGenerator
-        and Vector3.new(0, 5, 0)
-        or Vector3.new(0, 4, 0)
+    billboard.Size = UDim2.new(0, 100, 0, 30)
+    billboard.StudsOffset = Vector3.new(0, 4, 0)
     billboard.AlwaysOnTop = true
     billboard.Parent = model
 
@@ -480,21 +472,21 @@ local function CreateESP(
         nameLabel.Position = UDim2.new(0, 0, 0, 0)
         nameLabel.BackgroundTransparency = 1
         nameLabel.Text = generatorInfo.label
-        nameLabel.Font = Enum.Font.GothamBold
+        nameLabel.Font = Enum.Font.GothamBlack
         nameLabel.TextColor3 = color
-        nameLabel.TextSize = 14
-        nameLabel.TextStrokeTransparency = 0.3
+        nameLabel.TextSize = 8
+        nameLabel.TextStrokeTransparency = 0.6
         nameLabel.Parent = billboard
 
         local progressLabel = Instance.new("TextLabel")
         progressLabel.Size = UDim2.new(1, 0, 0.5, 0)
         progressLabel.Position = UDim2.new(0, 0, 0.5, 0)
         progressLabel.BackgroundTransparency = 1
-        progressLabel.Text = "Progress: --"
-        progressLabel.Font = Enum.Font.GothamBold
+        progressLabel.Text = "Progress: 0%"
+        progressLabel.Font = Enum.Font.GothamBlack
         progressLabel.TextColor3 = color
-        progressLabel.TextSize = 12
-        progressLabel.TextStrokeTransparency = 0.3
+        progressLabel.TextSize = 8
+        progressLabel.TextStrokeTransparency = 0.6
         progressLabel.Parent = billboard
 
         local espData = {
