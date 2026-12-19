@@ -19,10 +19,11 @@ local ESP = {
     MaxDistance = 200,
     FontSize = 11,
 
+    -- 文字自动排列配置
     TextLayout = {
-        LineGap = 2,
-        TopOffset = 4,
-        BottomOffset = 4,
+        LineGap = 2,      -- 每行文字之间的额外间距
+        TopOffset = 4,    -- 第一行文字距离角色头顶的间距
+        BottomOffset = 4, -- 距离文字距离角色脚下的间距
     },
 
     FadeOut = {
@@ -117,10 +118,8 @@ local ESP = {
         RunService = RunService,
         Running = false,
         PlayerAdded = nil,
-        PlayerRemoving = nil,
         FakeNoliThread = nil,
-        RenderStepped = nil,
-        PlayerData = {},
+        RenderStepped = {},
     },
 
     Fonts = {},
@@ -129,94 +128,108 @@ local ESP = {
 local Euphoria = ESP.Connections
 local RotationAngle, Tick = -45, tick()
 local ScreenGui = nil
-local PlayersFolder = nil
-local KillersFolder = nil
-local SurvivorsFolder = nil
 
-local function RefreshRoleFolders()
-    PlayersFolder = Workspace:FindFirstChild("Players")
-    KillersFolder = PlayersFolder and PlayersFolder:FindFirstChild("Killers")
-    SurvivorsFolder = PlayersFolder and PlayersFolder:FindFirstChild("Survivors")
-end
-
-RefreshRoleFolders()
-
-local function IsKiller(plr, character)
-    character = character or plr.Character
-
-    if not character then
+local function IsKiller(plr)
+    if not plr or not plr.Character then
         return false
     end
 
-    if KillersFolder and character:IsDescendantOf(KillersFolder) then
+    local playersFolder = Workspace:FindFirstChild("Players")
+    if playersFolder then
+        local killers = playersFolder:FindFirstChild("Killers")
+        if killers and plr.Character:IsDescendantOf(killers) then
+            return true
+        end
+    end
+
+    if plr.Team and plr.Team.Name == "Killers" then
         return true
     end
 
-    return plr.Team ~= nil and plr.Team.Name == "Killers"
+    return false
 end
 
-local function IsSurvivor(plr, character)
-    character = character or plr.Character
-
-    if plr == lplayer or not character or IsKiller(plr, character) then
+local function IsSurvivor(plr)
+    if plr == lplayer or IsKiller(plr) then
         return false
     end
 
-    if SurvivorsFolder and character:IsDescendantOf(SurvivorsFolder) then
+    local playersFolder = Workspace:FindFirstChild("Players")
+    if playersFolder then
+        local survivors = playersFolder:FindFirstChild("Survivors")
+        if survivors and plr.Character and plr.Character:IsDescendantOf(survivors) then
+            return true
+        end
+    end
+
+    if plr.Team and plr.Team.Name == "Survivors" then
         return true
     end
 
-    return plr.Team ~= nil and plr.Team.Name == "Survivors"
+    return false
 end
 
-local function GetRoleName(character)
-    if not character then
+local function GetRoleName(plr)
+    if not plr or not plr.Character then
         return ""
     end
 
-    return character:GetAttribute("ActorDisplayName") or ""
+    local actorName = plr.Character:GetAttribute("ActorDisplayName")
+    if actorName and actorName ~= "" then
+        return actorName
+    end
+
+    return ""
 end
 
-local function GetSkinName(character)
-    if not character then
+local function GetSkinName(plr)
+    if not plr or not plr.Character then
         return ""
     end
 
-    return character:GetAttribute("SkinNameDisplay") or ""
+    local skinName = plr.Character:GetAttribute("SkinNameDisplay")
+    if skinName and skinName ~= "" then
+        return skinName
+    end
+
+    return ""
 end
 
-local function IsFakeNoli(character)
-    return character ~= nil
-        and character:GetAttribute("ActorDisplayName") == "Noli"
-        and character:GetAttribute("IsFakeNoli") == true
+local function IsFakeNoli(plr)
+    if not plr or not plr.Character then
+        return false
+    end
+
+    return plr.Character:GetAttribute("ActorDisplayName") == "Noli"
+        and plr.Character:GetAttribute("IsFakeNoli") == true
 end
 
 local function UpdateFakeNolis()
-    RefreshRoleFolders()
+    local playersFolder = Workspace:FindFirstChild("Players")
+    if not playersFolder then
+        return
+    end
 
-    if not KillersFolder then
+    local killers = playersFolder:FindFirstChild("Killers")
+    if not killers then
         return
     end
 
     local noliByUsername = {}
 
-    for _, killer in ipairs(KillersFolder:GetChildren()) do
+    for _, killer in ipairs(killers:GetChildren()) do
         if killer:GetAttribute("ActorDisplayName") == "Noli" then
             if killer:GetAttribute("IsFakeNoli") ~= false then
                 killer:SetAttribute("IsFakeNoli", false)
             end
 
             local username = killer:GetAttribute("Username")
-
             if username then
-                local models = noliByUsername[username]
-
-                if not models then
-                    models = {}
-                    noliByUsername[username] = models
+                if not noliByUsername[username] then
+                    noliByUsername[username] = {}
                 end
 
-                table.insert(models, killer)
+                table.insert(noliByUsername[username], killer)
             end
         end
     end
@@ -232,11 +245,13 @@ local function UpdateFakeNolis()
     end
 end
 
+-- 只排列当前可见的文字，隐藏的文字不会占用位置
 local function LayoutTextLabels(roleName, statusLabel, name, distance, x, topY, bottomY)
     local lineHeight = math.max(ESP.FontSize + 2, 12)
     local lineGap = ESP.TextLayout.LineGap
     local currentY = topY - ESP.TextLayout.TopOffset
 
+    -- 从下往上排列：用户名 -> 状态 -> 角色名
     if name.Visible then
         currentY = currentY - lineHeight / 2
         name.Position = UDim2.new(0, x, 0, currentY)
@@ -267,156 +282,29 @@ end
 local Functions = {}
 
 function Functions.Create(Class, Properties)
-    local instance = typeof(Class) == "string" and Instance.new(Class) or Class
+    local _Instance = typeof(Class) == "string" and Instance.new(Class) or Class
 
-    for property, value in pairs(Properties) do
-        instance[property] = value
+    for Property, Value in pairs(Properties) do
+        _Instance[Property] = Value
     end
 
-    return instance
-end
-
-local function SetText(element, text)
-    if element.Text ~= text then
-        element.Text = text
-    end
-end
-
-local function SetTextColor(element, color)
-    if element.TextColor3 ~= color then
-        element.TextColor3 = color
-    end
-end
-
-local function SetBackgroundColor(element, color)
-    if element.BackgroundColor3 ~= color then
-        element.BackgroundColor3 = color
-    end
-end
-
-local function SetTransparency(element, transparency)
-    if element:IsA("TextLabel") then
-        if element.TextTransparency ~= transparency then
-            element.TextTransparency = transparency
-        end
-    elseif element:IsA("UIStroke") then
-        if element.Transparency ~= transparency then
-            element.Transparency = transparency
-        end
-    elseif element:IsA("Frame") then
-        if element.BackgroundTransparency ~= transparency then
-            element.BackgroundTransparency = transparency
-        end
-    end
+    return _Instance
 end
 
 function Functions.FadeOutOnDist(element, distance)
     local transparency = math.max(0.1, 1 - (distance / ESP.MaxDistance))
-    SetTransparency(element, 1 - transparency)
-end
 
-local function HideESP(data)
-    if data.Hidden then
-        return
-    end
-
-    data.Hidden = true
-    data.Box.Visible = false
-    data.RoleName.Visible = false
-    data.Name.Visible = false
-    data.Distance.Visible = false
-    data.StatusLabel.Visible = false
-    data.Healthbar.Visible = false
-    data.BehindHealthbar.Visible = false
-    data.HealthText.Visible = false
-
-    for _, corner in ipairs(data.Corners) do
-        corner.Visible = false
-    end
-
-    data.Chams.Enabled = false
-end
-
-local function GetCharacterData(data, plr)
-    local character = plr.Character
-
-    if not character then
-        data.Character = nil
-        data.HRP = nil
-        data.Humanoid = nil
-        return nil
-    end
-
-    if data.Character ~= character then
-        data.Character = character
-        data.HRP = nil
-        data.Humanoid = nil
-        data.RoleText = nil
-        data.NameText = nil
-        data.StatusText = nil
-    end
-
-    local hrp = data.HRP
-
-    if not hrp or hrp.Parent ~= character then
-        hrp = character:FindFirstChild("HumanoidRootPart")
-        data.HRP = hrp
-    end
-
-    local humanoid = data.Humanoid
-
-    if not humanoid or humanoid.Parent ~= character then
-        humanoid = character:FindFirstChild("Humanoid")
-        data.Humanoid = humanoid
-    end
-
-    if not hrp or not humanoid then
-        return nil
-    end
-
-    return character, hrp, humanoid
-end
-
-local function ApplyDistanceFade(data, distance)
-    if not ESP.FadeOut.OnDistance then
-        return
-    end
-
-    local transparency = 1 - math.max(0.1, 1 - (distance / ESP.MaxDistance))
-
-    if data.Box.Visible then
-        if ESP.Drawing.Boxes.Filled.Enabled then
-            SetTransparency(data.Box, transparency)
-        end
-
-        if data.Outline.Enabled then
-            SetTransparency(data.Outline, transparency)
-        end
-    end
-
-    local textElements = data.TextElements
-
-    for i = 1, #textElements do
-        local element = textElements[i]
-
-        if element.Visible then
-            SetTransparency(element, transparency)
-        end
-    end
-
-    if data.Healthbar.Visible then
-        SetTransparency(data.Healthbar, transparency)
-        SetTransparency(data.BehindHealthbar, transparency)
-    end
-
-    if data.HealthText.Visible then
-        SetTransparency(data.HealthText, transparency)
-    end
-
-    for _, corner in ipairs(data.Corners) do
-        if corner.Visible then
-            SetTransparency(corner, transparency)
-        end
+    if element:IsA("TextLabel") then
+        element.TextTransparency = 1 - transparency
+    elseif element:IsA("ImageLabel") then
+        element.ImageTransparency = 1 - transparency
+    elseif element:IsA("UIStroke") then
+        element.Transparency = 1 - transparency
+    elseif element:IsA("Frame") then
+        element.BackgroundTransparency = 1 - transparency
+    elseif element:IsA("Highlight") then
+        element.FillTransparency = 1 - transparency
+        element.OutlineTransparency = 1 - transparency
     end
 end
 
@@ -425,14 +313,13 @@ local function CreateESPForPlayer(plr)
         return
     end
 
-    local oldData = Euphoria.PlayerData[plr]
+    if Euphoria.RenderStepped[plr] then
+        Euphoria.RenderStepped[plr]:Disconnect()
+        Euphoria.RenderStepped[plr] = nil
+    end
 
-    if oldData then
-        for _, object in ipairs(oldData.Objects) do
-            object:Destroy()
-        end
-
-        Euphoria.PlayerData[plr] = nil
+    if ScreenGui:FindFirstChild(plr.Name) then
+        ScreenGui[plr.Name]:Destroy()
     end
 
     local RoleName = Functions.Create("TextLabel", {
@@ -495,8 +382,7 @@ local function CreateESPForPlayer(plr)
         Parent = ScreenGui,
         BackgroundColor3 = Color3.fromRGB(0, 0, 0),
         BackgroundTransparency = 0.75,
-        BorderSizePixel = 0,
-        Visible = false
+        BorderSizePixel = 0
     })
 
     local Gradient1 = Functions.Create("UIGradient", {
@@ -528,18 +414,14 @@ local function CreateESPForPlayer(plr)
     local Healthbar = Functions.Create("Frame", {
         Parent = ScreenGui,
         BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-        BackgroundTransparency = 0,
-        BorderSizePixel = 0,
-        Visible = false
+        BackgroundTransparency = 0
     })
 
     local BehindHealthbar = Functions.Create("Frame", {
         Parent = ScreenGui,
         ZIndex = -1,
         BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-        BackgroundTransparency = 0,
-        BorderSizePixel = 0,
-        Visible = false
+        BackgroundTransparency = 0
     })
 
     local HealthText = Functions.Create("TextLabel", {
@@ -560,480 +442,410 @@ local function CreateESPForPlayer(plr)
         FillTransparency = 1,
         OutlineTransparency = 0,
         OutlineColor = Color3.fromRGB(119, 120, 255),
-        DepthMode = Enum.HighlightDepthMode.Occluded,
+        DepthMode = "Occluded",
         Enabled = false
     })
 
     local LeftTop = Functions.Create("Frame", {
         Parent = ScreenGui,
-        BackgroundColor3 = ESP.Drawing.Boxes.Corner.RGB,
-        BorderSizePixel = 0,
-        Visible = false
+        BackgroundColor3 = ESP.Drawing.Boxes.Corner.RGB
     })
 
     local LeftSide = Functions.Create("Frame", {
         Parent = ScreenGui,
-        BackgroundColor3 = ESP.Drawing.Boxes.Corner.RGB,
-        BorderSizePixel = 0,
-        Visible = false
+        BackgroundColor3 = ESP.Drawing.Boxes.Corner.RGB
     })
 
     local RightTop = Functions.Create("Frame", {
         Parent = ScreenGui,
-        BackgroundColor3 = ESP.Drawing.Boxes.Corner.RGB,
-        AnchorPoint = Vector2.new(1, 0),
-        BorderSizePixel = 0,
-        Visible = false
+        BackgroundColor3 = ESP.Drawing.Boxes.Corner.RGB
     })
 
     local RightSide = Functions.Create("Frame", {
         Parent = ScreenGui,
-        BackgroundColor3 = ESP.Drawing.Boxes.Corner.RGB,
-        BorderSizePixel = 0,
-        Visible = false
+        BackgroundColor3 = ESP.Drawing.Boxes.Corner.RGB
     })
 
     local BottomSide = Functions.Create("Frame", {
         Parent = ScreenGui,
-        BackgroundColor3 = ESP.Drawing.Boxes.Corner.RGB,
-        AnchorPoint = Vector2.new(0, 5),
-        BorderSizePixel = 0,
-        Visible = false
+        BackgroundColor3 = ESP.Drawing.Boxes.Corner.RGB
     })
 
     local BottomDown = Functions.Create("Frame", {
         Parent = ScreenGui,
-        BackgroundColor3 = ESP.Drawing.Boxes.Corner.RGB,
-        AnchorPoint = Vector2.new(0, 1),
-        BorderSizePixel = 0,
-        Visible = false
+        BackgroundColor3 = ESP.Drawing.Boxes.Corner.RGB
     })
 
     local BottomRightSide = Functions.Create("Frame", {
         Parent = ScreenGui,
-        BackgroundColor3 = ESP.Drawing.Boxes.Corner.RGB,
-        AnchorPoint = Vector2.new(1, 1),
-        BorderSizePixel = 0,
-        Visible = false
+        BackgroundColor3 = ESP.Drawing.Boxes.Corner.RGB
     })
 
     local BottomRightDown = Functions.Create("Frame", {
         Parent = ScreenGui,
-        BackgroundColor3 = ESP.Drawing.Boxes.Corner.RGB,
-        AnchorPoint = Vector2.new(1, 1),
-        BorderSizePixel = 0,
-        Visible = false
+        BackgroundColor3 = ESP.Drawing.Boxes.Corner.RGB
     })
 
-    Euphoria.PlayerData[plr] = {
-        Player = plr,
-        Hidden = true,
-        Character = nil,
-        HRP = nil,
-        Humanoid = nil,
-        RoleName = RoleName,
-        Name = Name,
-        Distance = Distance,
-        StatusLabel = StatusLabel,
-        Box = Box,
-        Gradient1 = Gradient1,
-        Gradient2 = Gradient2,
-        Outline = Outline,
-        Healthbar = Healthbar,
-        BehindHealthbar = BehindHealthbar,
-        HealthText = HealthText,
-        Chams = Chams,
-        LeftTop = LeftTop,
-        LeftSide = LeftSide,
-        RightTop = RightTop,
-        RightSide = RightSide,
-        BottomSide = BottomSide,
-        BottomDown = BottomDown,
-        BottomRightSide = BottomRightSide,
-        BottomRightDown = BottomRightDown,
-        Corners = {
-            LeftTop,
-            LeftSide,
-            BottomSide,
-            BottomDown,
-            RightTop,
-            RightSide,
-            BottomRightSide,
-            BottomRightDown
-        },
-        TextElements = {
-            RoleName,
-            Name,
-            Distance,
-            StatusLabel
-        },
-        Objects = {
-            RoleName,
-            Name,
-            Distance,
-            StatusLabel,
-            Box,
-            Healthbar,
-            BehindHealthbar,
-            HealthText,
-            Chams,
-            LeftTop,
-            LeftSide,
-            RightTop,
-            RightSide,
-            BottomSide,
-            BottomDown,
-            BottomRightSide,
-            BottomRightDown
-        }
-    }
-end
+    local Connection
 
-local function RenderPlayer(data, now)
-    local plr = data.Player
+    local function HideESP()
+        Box.Visible = false
+        RoleName.Visible = false
+        Name.Visible = false
+        Distance.Visible = false
+        StatusLabel.Visible = false
 
-    if not ESP.Enabled then
-        HideESP(data)
-        return
+        Healthbar.Visible = false
+        BehindHealthbar.Visible = false
+        HealthText.Visible = false
+
+        LeftTop.Visible = false
+        LeftSide.Visible = false
+        BottomSide.Visible = false
+        BottomDown.Visible = false
+        RightTop.Visible = false
+        RightSide.Visible = false
+        BottomRightSide.Visible = false
+        BottomRightDown.Visible = false
+
+        Chams.Enabled = false
     end
 
-    local character, hrp, humanoid = GetCharacterData(data, plr)
-
-    if not character or IsFakeNoli(character) then
-        HideESP(data)
-        return
-    end
-
-    local position, onScreen = Cam:WorldToScreenPoint(hrp.Position)
-    local distance = (Cam.CFrame.Position - hrp.Position).Magnitude / 3.5714285714
-
-    if not onScreen or distance > ESP.MaxDistance or position.Z <= 0 then
-        HideESP(data)
-        return
-    end
-
-    local isKiller = IsKiller(plr, character)
-    local isSurvivor = IsSurvivor(plr, character)
-
-    if not isKiller and not isSurvivor then
-        HideESP(data)
-        return
-    end
-
-    data.Hidden = false
-
-    local size = hrp.Size.Y
-    local scaleFactor = (size * Cam.ViewportSize.Y) / (position.Z * 2)
-    local w, h = 3 * scaleFactor, 4.5 * scaleFactor
-    local left = position.X - w / 2
-    local right = position.X + w / 2
-    local top = position.Y - h / 2
-    local bottom = position.Y + h / 2
-
-    local chams = data.Chams
-    chams.Adornee = character
-
-    local chamsSettings = ESP.Drawing.Chams
-    local shouldShowChams = chamsSettings.Enabled and (
-        (isKiller and chamsSettings.KillerEnabled)
-        or (isSurvivor and chamsSettings.SurvivorEnabled)
-    )
-
-    chams.Enabled = shouldShowChams
-
-    if shouldShowChams then
-        local roleColor = isKiller
-            and chamsSettings.KillerColor
-            or chamsSettings.SurvivorColor
-
-        if chams.FillColor ~= roleColor then
-            chams.FillColor = roleColor
+    Connection = Euphoria.RunService.RenderStepped:Connect(function()
+        if not Euphoria.Running or not ScreenGui then
+            if Connection then
+                Connection:Disconnect()
+            end
+            return
         end
 
-        if chams.OutlineColor ~= roleColor then
-            chams.OutlineColor = roleColor
+        if not ESP.Enabled or IsFakeNoli(plr) then
+            HideESP()
+            return
         end
 
-        local fillTrans = chamsSettings.Fill_Transparency / 100
-        local outlineTrans = chamsSettings.Outline_Transparency / 100
+        local CurrentCamera = Workspace.CurrentCamera
+        if not CurrentCamera then
+            HideESP()
+            return
+        end
+        Cam = CurrentCamera
 
-        if chamsSettings.Thermal then
-            local breatheEffect = math.atan(math.sin(now * 2)) * 2 / math.pi
-            fillTrans = fillTrans * breatheEffect
-            outlineTrans = outlineTrans * breatheEffect
+        local Character = plr.Character
+        local HRP = Character and Character:FindFirstChild("HumanoidRootPart")
+        local Humanoid = Character and Character:FindFirstChild("Humanoid")
+
+        if not HRP or not Humanoid then
+            HideESP()
+            return
         end
 
-        chams.FillTransparency = fillTrans
-        chams.OutlineTransparency = outlineTrans
-    end
+        local Pos, OnScreen = Cam:WorldToScreenPoint(HRP.Position)
+        local Dist = (Cam.CFrame.Position - HRP.Position).Magnitude / 3.5714285714
 
-    chams.DepthMode = chamsSettings.VisibleCheck
-        and Enum.HighlightDepthMode.Occluded
-        or Enum.HighlightDepthMode.AlwaysOnTop
-
-    local cornerEnabled = ESP.Drawing.Boxes.Corner.Enabled
-
-    if cornerEnabled then
-        data.LeftTop.Position = UDim2.new(0, left, 0, top)
-        data.LeftTop.Size = UDim2.new(0, w / 5, 0, 1)
-
-        data.LeftSide.Position = UDim2.new(0, left, 0, top)
-        data.LeftSide.Size = UDim2.new(0, 1, 0, h / 5)
-
-        data.BottomSide.Position = UDim2.new(0, left, 0, bottom)
-        data.BottomSide.Size = UDim2.new(0, 1, 0, h / 5)
-
-        data.BottomDown.Position = UDim2.new(0, left, 0, bottom)
-        data.BottomDown.Size = UDim2.new(0, w / 5, 0, 1)
-
-        data.RightTop.Position = UDim2.new(0, right, 0, top)
-        data.RightTop.Size = UDim2.new(0, w / 5, 0, 1)
-
-        data.RightSide.Position = UDim2.new(0, right - 1, 0, top)
-        data.RightSide.Size = UDim2.new(0, 1, 0, h / 5)
-
-        data.BottomRightSide.Position = UDim2.new(0, right, 0, bottom)
-        data.BottomRightSide.Size = UDim2.new(0, 1, 0, h / 5)
-
-        data.BottomRightDown.Position = UDim2.new(0, right, 0, bottom)
-        data.BottomRightDown.Size = UDim2.new(0, w / 5, 0, 1)
-    end
-
-    for _, corner in ipairs(data.Corners) do
-        corner.Visible = cornerEnabled
-    end
-
-    local box = data.Box
-    box.Position = UDim2.new(0, left, 0, top)
-    box.Size = UDim2.new(0, w, 0, h)
-    box.Visible = ESP.Drawing.Boxes.Full.Enabled
-
-    if ESP.Drawing.Boxes.Filled.Enabled then
-        SetBackgroundColor(box, Color3.fromRGB(255, 255, 255))
-        box.BackgroundTransparency = ESP.Drawing.Boxes.GradientFill
-            and ESP.Drawing.Boxes.Filled.Transparency
-            or 1
-        box.BorderSizePixel = 1
-    else
-        box.BackgroundTransparency = 1
-        box.BorderSizePixel = 0
-    end
-
-    if box.Visible then
-        local rotation = ESP.Drawing.Boxes.Animate and RotationAngle or -45
-
-        if data.Gradient1.Rotation ~= rotation then
-            data.Gradient1.Rotation = rotation
+        if not OnScreen or Dist > ESP.MaxDistance then
+            HideESP()
+            return
         end
 
-        if data.Gradient2.Rotation ~= rotation then
-            data.Gradient2.Rotation = rotation
+        local Size = HRP.Size.Y
+        local scaleFactor = (Size * Cam.ViewportSize.Y) / (Pos.Z * 2)
+        local w, h = 3 * scaleFactor, 4.5 * scaleFactor
+
+        if ESP.FadeOut.OnDistance then
+            Functions.FadeOutOnDist(Box, Dist)
+            Functions.FadeOutOnDist(Outline, Dist)
+            Functions.FadeOutOnDist(RoleName, Dist)
+            Functions.FadeOutOnDist(Name, Dist)
+            Functions.FadeOutOnDist(Distance, Dist)
+            Functions.FadeOutOnDist(StatusLabel, Dist)
+            Functions.FadeOutOnDist(Healthbar, Dist)
+            Functions.FadeOutOnDist(BehindHealthbar, Dist)
+            Functions.FadeOutOnDist(HealthText, Dist)
+            Functions.FadeOutOnDist(LeftTop, Dist)
+            Functions.FadeOutOnDist(LeftSide, Dist)
+            Functions.FadeOutOnDist(BottomSide, Dist)
+            Functions.FadeOutOnDist(BottomDown, Dist)
+            Functions.FadeOutOnDist(RightTop, Dist)
+            Functions.FadeOutOnDist(RightSide, Dist)
+            Functions.FadeOutOnDist(BottomRightSide, Dist)
+            Functions.FadeOutOnDist(BottomRightDown, Dist)
+            Functions.FadeOutOnDist(Chams, Dist)
         end
-    end
 
-    local maxHealth = math.max(humanoid.MaxHealth, 1)
-    local health = math.clamp(humanoid.Health / maxHealth, 0, 1)
-    local healthEnabled = ESP.Drawing.Healthbar.Enabled
-    local healthbar = data.Healthbar
-    local behindHealthbar = data.BehindHealthbar
+        local isKiller = IsKiller(plr)
+        local isSurvivor = IsSurvivor(plr)
 
-    healthbar.Visible = healthEnabled
-    behindHealthbar.Visible = healthEnabled
+        if not isKiller and not isSurvivor then
+            HideESP()
+            return
+        end
 
-    if healthEnabled then
-        healthbar.Position = UDim2.new(
+        -- Chams
+        Chams.Adornee = Character
+
+        local shouldShowChams = false
+        if ESP.Drawing.Chams.Enabled then
+            if isKiller and ESP.Drawing.Chams.KillerEnabled then
+                shouldShowChams = true
+            elseif isSurvivor and ESP.Drawing.Chams.SurvivorEnabled then
+                shouldShowChams = true
+            end
+        end
+
+        Chams.Enabled = shouldShowChams
+
+        if shouldShowChams then
+            local roleColor = isKiller
+                and ESP.Drawing.Chams.KillerColor
+                or ESP.Drawing.Chams.SurvivorColor
+
+            Chams.FillColor = roleColor
+            Chams.OutlineColor = roleColor
+
+            local fillTrans = ESP.Drawing.Chams.Fill_Transparency / 100
+            local outlineTrans = ESP.Drawing.Chams.Outline_Transparency / 100
+
+            if ESP.Drawing.Chams.Thermal then
+                local breathe_effect = math.atan(math.sin(tick() * 2)) * 2 / math.pi
+                fillTrans = fillTrans * breathe_effect
+                outlineTrans = outlineTrans * breathe_effect
+            end
+
+            Chams.FillTransparency = fillTrans
+            Chams.OutlineTransparency = outlineTrans
+        end
+
+        Chams.DepthMode = ESP.Drawing.Chams.VisibleCheck and "Occluded" or "AlwaysOnTop"
+
+        -- Corner Box
+        LeftTop.Visible = ESP.Drawing.Boxes.Corner.Enabled
+        LeftTop.Position = UDim2.new(0, Pos.X - w / 2, 0, Pos.Y - h / 2)
+        LeftTop.Size = UDim2.new(0, w / 5, 0, 1)
+
+        LeftSide.Visible = ESP.Drawing.Boxes.Corner.Enabled
+        LeftSide.Position = UDim2.new(0, Pos.X - w / 2, 0, Pos.Y - h / 2)
+        LeftSide.Size = UDim2.new(0, 1, 0, h / 5)
+
+        BottomSide.Visible = ESP.Drawing.Boxes.Corner.Enabled
+        BottomSide.Position = UDim2.new(0, Pos.X - w / 2, 0, Pos.Y + h / 2)
+        BottomSide.Size = UDim2.new(0, 1, 0, h / 5)
+        BottomSide.AnchorPoint = Vector2.new(0, 5)
+
+        BottomDown.Visible = ESP.Drawing.Boxes.Corner.Enabled
+        BottomDown.Position = UDim2.new(0, Pos.X - w / 2, 0, Pos.Y + h / 2)
+        BottomDown.Size = UDim2.new(0, w / 5, 0, 1)
+        BottomDown.AnchorPoint = Vector2.new(0, 1)
+
+        RightTop.Visible = ESP.Drawing.Boxes.Corner.Enabled
+        RightTop.Position = UDim2.new(0, Pos.X + w / 2, 0, Pos.Y - h / 2)
+        RightTop.Size = UDim2.new(0, w / 5, 0, 1)
+        RightTop.AnchorPoint = Vector2.new(1, 0)
+
+        RightSide.Visible = ESP.Drawing.Boxes.Corner.Enabled
+        RightSide.Position = UDim2.new(0, Pos.X + w / 2 - 1, 0, Pos.Y - h / 2)
+        RightSide.Size = UDim2.new(0, 1, 0, h / 5)
+        RightSide.AnchorPoint = Vector2.new(0, 0)
+
+        BottomRightSide.Visible = ESP.Drawing.Boxes.Corner.Enabled
+        BottomRightSide.Position = UDim2.new(0, Pos.X + w / 2, 0, Pos.Y + h / 2)
+        BottomRightSide.Size = UDim2.new(0, 1, 0, h / 5)
+        BottomRightSide.AnchorPoint = Vector2.new(1, 1)
+
+        BottomRightDown.Visible = ESP.Drawing.Boxes.Corner.Enabled
+        BottomRightDown.Position = UDim2.new(0, Pos.X + w / 2, 0, Pos.Y + h / 2)
+        BottomRightDown.Size = UDim2.new(0, w / 5, 0, 1)
+        BottomRightDown.AnchorPoint = Vector2.new(1, 1)
+
+        -- Full Box
+        Box.Position = UDim2.new(0, Pos.X - w / 2, 0, Pos.Y - h / 2)
+        Box.Size = UDim2.new(0, w, 0, h)
+        Box.Visible = ESP.Drawing.Boxes.Full.Enabled
+
+        if ESP.Drawing.Boxes.Filled.Enabled then
+            Box.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+            Box.BackgroundTransparency =
+                ESP.Drawing.Boxes.GradientFill
+                and ESP.Drawing.Boxes.Filled.Transparency
+                or 1
+            Box.BorderSizePixel = 1
+        else
+            Box.BackgroundTransparency = 1
+        end
+
+        RotationAngle = RotationAngle
+            + (tick() - Tick)
+            * ESP.Drawing.Boxes.RotationSpeed
+            * math.cos(math.pi / 4 * tick() - math.pi / 2)
+
+        if ESP.Drawing.Boxes.Animate then
+            Gradient1.Rotation = RotationAngle
+            Gradient2.Rotation = RotationAngle
+        else
+            Gradient1.Rotation = -45
+            Gradient2.Rotation = -45
+        end
+
+        Tick = tick()
+
+        -- Healthbar
+        local maxHealth = math.max(Humanoid.MaxHealth, 1)
+        local health = math.clamp(Humanoid.Health / maxHealth, 0, 1)
+
+        Healthbar.Visible = ESP.Drawing.Healthbar.Enabled
+        Healthbar.Position = UDim2.new(
             0,
-            left - 6,
+            Pos.X - w / 2 - 6,
             0,
-            top + h * (1 - health)
+            Pos.Y - h / 2 + h * (1 - health)
         )
-        healthbar.Size = UDim2.new(
+        Healthbar.Size = UDim2.new(
             0,
             ESP.Drawing.Healthbar.Width,
             0,
             h * health
         )
 
-        behindHealthbar.Position = UDim2.new(0, left - 6, 0, top)
-        behindHealthbar.Size = UDim2.new(
+        BehindHealthbar.Visible = ESP.Drawing.Healthbar.Enabled
+        BehindHealthbar.Position = UDim2.new(
+            0,
+            Pos.X - w / 2 - 6,
+            0,
+            Pos.Y - h / 2
+        )
+        BehindHealthbar.Size = UDim2.new(
             0,
             ESP.Drawing.Healthbar.Width,
             0,
             h
         )
 
-        local healthColor = isKiller
+        Healthbar.BackgroundColor3 = isKiller
             and ESP.Drawing.Healthbar.KillerDefaultColor
             or ESP.Drawing.Healthbar.SurvivorDefaultColor
 
-        SetBackgroundColor(healthbar, healthColor)
-    end
+        HealthText.Visible = false
 
-    local healthText = data.HealthText
-    local showHealthText = ESP.Drawing.Healthbar.HealthText
-        and humanoid.Health < humanoid.MaxHealth
+        if ESP.Drawing.Healthbar.HealthText then
+            local healthPercentage = math.floor(health * 100)
 
-    healthText.Visible = showHealthText
+            HealthText.Position = UDim2.new(
+                0,
+                Pos.X - w / 2 - 6,
+                0,
+                Pos.Y - h / 2 + h * (1 - health) + 3
+            )
+            HealthText.Text = tostring(healthPercentage)
+            HealthText.Visible = Humanoid.Health < Humanoid.MaxHealth
+            HealthText.TextColor3 = isKiller
+                and Color3.fromRGB(255, 0, 0)
+                or Color3.fromRGB(0, 255, 0)
+        end
 
-    if showHealthText then
-        healthText.Position = UDim2.new(
-            0,
-            left - 6,
-            0,
-            top + h * (1 - health) + 3
+        -- Role Name
+        local roleName = GetRoleName(plr)
+        local skinName = GetSkinName(plr)
+        local shouldShowRole = false
+
+        if isKiller and ESP.Drawing.Names.KillerShow then
+            shouldShowRole = true
+        elseif isSurvivor and ESP.Drawing.Names.SurvivorShow then
+            shouldShowRole = true
+        end
+
+        RoleName.Visible = roleName ~= "" and shouldShowRole
+
+        if RoleName.Visible then
+            if ESP.Drawing.Names.ShowSkin and skinName ~= "" then
+                RoleName.Text = string.format("%s | %s", roleName, skinName)
+            else
+                RoleName.Text = roleName
+            end
+
+            RoleName.TextColor3 = isKiller
+                and Color3.fromRGB(255, 0, 0)
+                or Color3.fromRGB(0, 255, 255)
+        end
+
+        -- Killer Status
+        StatusLabel.Visible = false
+
+        if ESP.Drawing.StatusLabel.Enabled and isKiller then
+            local invincible = Character:GetAttribute("Invincible")
+            local stunnedDisabled = Character:GetAttribute("StunnedDisabled")
+            local statuses = {}
+
+            if invincible == 1 or invincible == true then
+                table.insert(statuses, ESP.Drawing.StatusLabel.InvincibleText)
+            end
+
+            if stunnedDisabled == 1 or stunnedDisabled == true then
+                table.insert(statuses, ESP.Drawing.StatusLabel.StunnedDisabledText)
+            end
+
+            if #statuses > 0 then
+                StatusLabel.Text = table.concat(statuses, " ")
+                StatusLabel.TextColor3 = ESP.Drawing.StatusLabel.RGB
+                StatusLabel.Visible = true
+            end
+        end
+
+        -- Username
+        local shouldShowName = false
+
+        if ESP.Drawing.Names.Enabled and ESP.Drawing.Names.ShowUsername then
+            if isKiller and ESP.Drawing.Names.KillerShow then
+                shouldShowName = true
+            elseif isSurvivor and ESP.Drawing.Names.SurvivorShow then
+                shouldShowName = true
+            end
+        end
+
+        Name.Visible = shouldShowName
+
+        if shouldShowName then
+            local roleTag = isKiller and "K" or "S"
+            local roleColor = isKiller
+                and Color3.fromRGB(255, 0, 0)
+                or Color3.fromRGB(0, 255, 255)
+
+            Name.Text = string.format(
+                '(<font color="rgb(%d, %d, %d)">%s</font>) %s',
+                roleColor.R * 255,
+                roleColor.G * 255,
+                roleColor.B * 255,
+                roleTag,
+                plr.Name
+            )
+        end
+
+        -- Distance
+        Distance.Visible = ESP.Drawing.Distances.Enabled
+
+        if Distance.Visible then
+            Distance.Text = string.format("%d meters", math.floor(Dist))
+            Distance.TextColor3 = ESP.Drawing.Distances.RGB
+        end
+
+        -- 所有文字确定可见状态后统一自动排列
+        LayoutTextLabels(
+            RoleName,
+            StatusLabel,
+            Name,
+            Distance,
+            Pos.X,
+            Pos.Y - h / 2,
+            Pos.Y + h / 2
         )
-        SetText(healthText, tostring(math.floor(health * 100)))
-        SetTextColor(
-            healthText,
-            isKiller and Color3.fromRGB(255, 0, 0) or Color3.fromRGB(0, 255, 0)
-        )
-    end
+    end)
 
-    local roleName = GetRoleName(character)
-    local skinName = GetSkinName(character)
-    local shouldShowRole = (isKiller and ESP.Drawing.Names.KillerShow)
-        or (isSurvivor and ESP.Drawing.Names.SurvivorShow)
-    local roleLabel = data.RoleName
-
-    roleLabel.Visible = roleName ~= "" and shouldShowRole
-
-    if roleLabel.Visible then
-        local roleText = roleName
-
-        if ESP.Drawing.Names.ShowSkin and skinName ~= "" then
-            roleText = string.format("%s | %s", roleName, skinName)
-        end
-
-        SetText(roleLabel, roleText)
-        SetTextColor(
-            roleLabel,
-            isKiller and Color3.fromRGB(255, 0, 0) or Color3.fromRGB(0, 255, 255)
-        )
-    end
-
-    local statusLabel = data.StatusLabel
-    local statusText = ""
-
-    if ESP.Drawing.StatusLabel.Enabled and isKiller then
-        local invincible = character:GetAttribute("Invincible")
-        local stunnedDisabled = character:GetAttribute("StunnedDisabled")
-        local hasInvincible = invincible == 1 or invincible == true
-        local hasStunnedDisabled = stunnedDisabled == 1 or stunnedDisabled == true
-
-        if hasInvincible then
-            statusText = ESP.Drawing.StatusLabel.InvincibleText
-        end
-
-        if hasStunnedDisabled then
-            local stunnedText = ESP.Drawing.StatusLabel.StunnedDisabledText
-            statusText = statusText ~= "" and (statusText .. " " .. stunnedText) or stunnedText
-        end
-    end
-
-    statusLabel.Visible = statusText ~= ""
-
-    if statusLabel.Visible then
-        SetText(statusLabel, statusText)
-        SetTextColor(statusLabel, ESP.Drawing.StatusLabel.RGB)
-    end
-
-    local shouldShowName = ESP.Drawing.Names.Enabled
-        and ESP.Drawing.Names.ShowUsername
-        and shouldShowRole
-    local nameLabel = data.Name
-
-    nameLabel.Visible = shouldShowName
-
-    if shouldShowName then
-        local roleTag = isKiller and "K" or "S"
-        local roleColor = isKiller
-            and Color3.fromRGB(255, 0, 0)
-            or Color3.fromRGB(0, 255, 255)
-
-        SetText(nameLabel, string.format(
-            '(<font color="rgb(%d, %d, %d)">%s</font>) %s',
-            roleColor.R * 255,
-            roleColor.G * 255,
-            roleColor.B * 255,
-            roleTag,
-            plr.Name
-        ))
-    end
-
-    local distanceLabel = data.Distance
-    distanceLabel.Visible = ESP.Drawing.Distances.Enabled
-
-    if distanceLabel.Visible then
-        SetText(distanceLabel, string.format("%d meters", math.floor(distance)))
-        SetTextColor(distanceLabel, ESP.Drawing.Distances.RGB)
-    end
-
-    LayoutTextLabels(
-        roleLabel,
-        statusLabel,
-        nameLabel,
-        distanceLabel,
-        position.X,
-        top,
-        bottom
-    )
-
-    ApplyDistanceFade(data, distance)
-end
-
-local function RenderESP()
-    if not Euphoria.Running or not ScreenGui then
-        return
-    end
-
-    local currentCamera = Workspace.CurrentCamera
-
-    if not currentCamera then
-        for _, data in pairs(Euphoria.PlayerData) do
-            HideESP(data)
-        end
-        return
-    end
-
-    Cam = currentCamera
-
-    local now = tick()
-    local deltaTime = math.max(now - Tick, 0)
-    Tick = now
-
-    if ESP.Drawing.Boxes.Animate then
-        RotationAngle = (RotationAngle
-            + deltaTime
-            * ESP.Drawing.Boxes.RotationSpeed
-            * math.cos(math.pi / 4 * now - math.pi / 2)) % 360
-    end
-
-    for _, data in pairs(Euphoria.PlayerData) do
-        RenderPlayer(data, now)
-    end
-end
-
-local function RemovePlayerESP(plr)
-    local data = Euphoria.PlayerData[plr]
-
-    if not data then
-        return
-    end
-
-    Euphoria.PlayerData[plr] = nil
-
-    for _, object in ipairs(data.Objects) do
-        object:Destroy()
-    end
+    Euphoria.RenderStepped[plr] = Connection
 end
 
 function EuphoriaESP.Start()
     EuphoriaESP.Stop()
 
     Euphoria.Running = true
-    Tick = tick()
-    RotationAngle = -45
-    RefreshRoleFolders()
 
     ScreenGui = Functions.Create("ScreenGui", {
         Parent = CoreGui,
@@ -1048,20 +860,17 @@ function EuphoriaESP.Start()
         end
     end)
 
-    for _, player in pairs(Players:GetPlayers()) do
-        if player ~= lplayer then
-            CreateESPForPlayer(player)
+    for _, v in pairs(Players:GetPlayers()) do
+        if v ~= lplayer then
+            CreateESPForPlayer(v)
         end
     end
 
-    Euphoria.PlayerAdded = Players.PlayerAdded:Connect(function(player)
-        if Euphoria.Running and player ~= lplayer then
-            CreateESPForPlayer(player)
+    Euphoria.PlayerAdded = Players.PlayerAdded:Connect(function(v)
+        if Euphoria.Running and v ~= lplayer then
+            CreateESPForPlayer(v)
         end
     end)
-
-    Euphoria.PlayerRemoving = Players.PlayerRemoving:Connect(RemovePlayerESP)
-    Euphoria.RenderStepped = RunService.RenderStepped:Connect(RenderESP)
 end
 
 function EuphoriaESP.Stop()
@@ -1072,17 +881,13 @@ function EuphoriaESP.Stop()
         Euphoria.PlayerAdded = nil
     end
 
-    if Euphoria.PlayerRemoving then
-        Euphoria.PlayerRemoving:Disconnect()
-        Euphoria.PlayerRemoving = nil
+    for plr, connection in pairs(Euphoria.RenderStepped) do
+        if connection then
+            connection:Disconnect()
+        end
+        Euphoria.RenderStepped[plr] = nil
     end
 
-    if Euphoria.RenderStepped then
-        Euphoria.RenderStepped:Disconnect()
-        Euphoria.RenderStepped = nil
-    end
-
-    table.clear(Euphoria.PlayerData)
     Euphoria.FakeNoliThread = nil
 
     if ScreenGui then
