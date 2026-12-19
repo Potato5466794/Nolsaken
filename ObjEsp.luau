@@ -42,19 +42,19 @@ local ESPSettings = {
 
 local GeneratorTypes = {
     FlowServerMinigame = {
-        label = "发电机(连线)",
+        label = "Generator(Flow)",
         color = Color3.fromRGB(80, 220, 255)
     },
     ConnectServerMinigame = {
-        label = "发电机(接线)",
+        label = "Generator(Blob)",
         color = Color3.fromRGB(255, 120, 220)
     },
     LockServerMinigame = {
-        label = "发电机(解锁)",
+        label = "Generator(Lock)",
         color = Color3.fromRGB(255, 220, 80)
     },
     GearServerMinigame = {
-        label = "发电机(齿轮)",
+        label = "Generator(Gear)",
         color = Color3.fromRGB(255, 150, 60)
     }
 }
